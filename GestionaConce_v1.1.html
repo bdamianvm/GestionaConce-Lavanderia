@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GestionaConce</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <style>
+        .grilla-calendario {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+        
+        .fila-horario {
+            display: grid;
+            grid-template-columns: 80px repeat(7, 1fr);
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: stretch;
+        }
+
+        .etiqueta-hora {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .cubito {
+            min-height: 80px;
+            cursor: pointer;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 5px;
+            transition: 0.3s;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .cubito:hover {
+            background-color: #f8f9fa;
+            border-color: #0d6efd;
+        }
+
+        .cubito-ocupado {
+            background-color: #0d6efd;
+            color: white;
+            border-color: #0a58ca;
+        }
+        
+        .cubito-ocupado:hover {
+            background-color: #0b5ed7;
+        }
+
+        .texto-chico {
+            font-size: 12px;
+            margin-bottom: 0;
+            line-height: 1.2;
+        }
+
+        .alerta-lleno {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="#">GestionaConce</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuNavegacion">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="menuNavegacion">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item"><a class="nav-link active" href="#">Inicio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#seccion-lavanderia">Lavandería</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#seccion-calendario">Calendario</a></li>
+                    <li class="nav-item ms-3">
+                        <button id="btnAccesoConserje" class="btn btn-outline-light btn-sm">Acceso Conserjería</button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        
+        <div class="row mb-4 align-items-end">
+            <div class="col-12 col-md-4">
+                <label class="form-label fw-bold">Semana del:</label>
+                <input type="date" id="inputFecha" class="form-control">
+            </div>
+            <div class="col-12 col-md-8 text-md-end mt-3 mt-md-0">
+                <button class="btn btn-outline-secondary me-2" id="btnSemanaAnterior">Semana Anterior</button>
+                <button class="btn btn-outline-secondary" id="btnSemanaSiguiente">Semana Siguiente</button>
+            </div>
+        </div>
+
+        <h2 id="seccion-lavanderia" class="display-6 mb-3">Panel de Lavandería</h2>
+        <div class="row mb-5">
+            <div class="col-12 col-md-4 mb-3">
+                <div class="card text-white bg-success h-100">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">Lavadora Principal</h5>
+                        <p class="card-text">Operativa</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h2 id="seccion-calendario" class="display-6 mb-3">Calendario Semanal</h2>
+        
+        <div id="alertaLleno" class="alert alert-warning alerta-lleno" role="alert">
+            No existen cupos disponibles para esta semana
+        </div>
+
+        <div class="card mb-5">
+            <div class="card-body overflow-auto">
+                <div class="fila-horario text-center fw-bold text-secondary mb-2" style="min-width: 800px;">
+                    <div>Horario</div>
+                    <div id="cabecera-0">Lun</div>
+                    <div id="cabecera-1">Mar</div>
+                    <div id="cabecera-2">Mié</div>
+                    <div id="cabecera-3">Jue</div>
+                    <div id="cabecera-4">Vie</div>
+                    <div id="cabecera-5">Sáb</div>
+                    <div id="cabecera-6">Dom</div>
+                </div>
+                
+                <div id="contenedorCalendario" style="min-width: 800px;"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <footer class="bg-dark text-white text-center py-3 mt-5">
+        <p class="mb-0">Copyright © 2026. Todos los derechos reservados a Innova-Tech.</p>
+    </footer>
+
+    <!-- Modal Login -->
+    <div class="modal fade" id="modalLogin" tabindex="-1">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title">Acceso Conserjería</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Usuario:</label>
+                        <input type="text" id="inputUsuario" class="form-control" placeholder="Ingrese usuario">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña:</label>
+                        <input type="password" id="inputClave" class="form-control" placeholder="Ingrese clave">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="btnIniciarSesion">Ingresar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- aqui se gestiona la reserva -->
+    <div class="modal fade" id="modalReserva" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white" id="headerModalReserva">
+                    <h5 class="modal-title" id="tituloModal">Gestionar Cupo</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="infoCupoSeleccionado" class="text-muted mb-3"></p>
+                    <div class="mb-3">
+                        <label class="form-label">Departamento:</label>
+                        <input type="text" id="inputDepto" class="form-control" placeholder="Ej: 502">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Observaciones (Opcional):</label>
+                        <textarea id="inputObs" class="form-control" rows="2" placeholder="Ej: Lavado de ropa de cama"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-danger d-none" id="btnLiberar">Liberar cupo</button>
+                    <div>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" id="btnGuardar">Guardar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let esConserje = false;
+        let datosGuardados = {}; // aqui el codigo guarda los datos en año-mes-dia
+        let cupoSeleccionado = null; // se genera una ID que guarda el cupo
+        
+        const bloquesHorarios = [
+            "08:00-10:00", "10:00-12:00", "12:00-14:00", "14:00-16:00",
+            "16:00-18:00", "18:00-20:00", "20:00-22:00"
+        ];
+        
+        let modalBootstrap = new bootstrap.Modal(document.getElementById('modalReserva'));
+        let modalLoginBootstrap = new bootstrap.Modal(document.getElementById('modalLogin'));
+        let inputFecha = document.getElementById("inputFecha");
+        let contenedorCalendario = document.getElementById("contenedorCalendario");
+
+        // inicio de sesion
+        document.getElementById('btnAccesoConserje').onclick = function() {
+            if (esConserje) {
+                esConserje = false;
+                this.innerText = "Acceso Conserjería";
+                this.classList.replace('btn-danger', 'btn-outline-light');
+                alert("Sesión cerrada. Vista de residente activada.");
+            } else {
+                document.getElementById('inputUsuario').value = "";
+                document.getElementById('inputClave').value = "";
+                modalLoginBootstrap.show();
+            }
+        };
+
+        document.getElementById('btnIniciarSesion').onclick = function() {
+            let usuario = document.getElementById('inputUsuario').value;
+            let clave = document.getElementById('inputClave').value;
+
+            if (usuario === "Conserjeria" && clave === "admin") {
+                esConserje = true;
+                modalLoginBootstrap.hide();
+                let btnAcceso = document.getElementById('btnAccesoConserje');
+                btnAcceso.innerText = "Cerrar Sesión";
+                btnAcceso.classList.replace('btn-outline-light', 'btn-danger');
+                alert("Sesión iniciada. Panel de gestión habilitado.");
+            } else {
+                alert("Credenciales incorrectas.");
+            }
+        };
+
+        // fechas
+        function obtenerLunes(fechaStr) {
+            let d = new Date(fechaStr + "T00:00:00");
+            let dia = d.getDay();
+            let diff = d.getDate() - dia + (dia == 0 ? -6 : 1);
+            return new Date(d.setDate(diff));
+        }
+
+        function formatearFecha(fecha) {
+            let m = fecha.getMonth() + 1;
+            let d = fecha.getDate();
+            if (m < 10) m = "0" + m;
+            if (d < 10) d = "0" + d;
+            return fecha.getFullYear() + "-" + m + "-" + d;
+        }
+        
+        function formatearFechaCorta(fecha) {
+            let m = fecha.getMonth() + 1;
+            let d = fecha.getDate();
+            if (m < 10) m = "0" + m;
+            if (d < 10) d = "0" + d;
+            return d + "/" + m;
+        }
+
+        function cambiarSemana(dias) {
+            if(!inputFecha.value) return;
+            let d = new Date(inputFecha.value + "T00:00:00");
+            d.setDate(d.getDate() + dias);
+            inputFecha.value = formatearFecha(d);
+            dibujarCalendario();
+        }
+
+        document.getElementById("btnSemanaAnterior").onclick = () => cambiarSemana(-7);
+        document.getElementById("btnSemanaSiguiente").onclick = () => cambiarSemana(7);
+        inputFecha.onchange = dibujarCalendario;
+
+        // Calendario semanal
+        function dibujarCalendario() {
+            contenedorCalendario.innerHTML = "";
+            if(inputFecha.value === "") return;
+
+            let lunes = obtenerLunes(inputFecha.value);
+            let diasSemana = [];
+            
+            // actualizacion de fechas
+            const nombresDias = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+            for (let i = 0; i < 7; i++) {
+                let fechaDia = new Date(lunes);
+                fechaDia.setDate(lunes.getDate() + i);
+                let fechaStr = formatearFecha(fechaDia);
+                diasSemana.push(fechaStr);
+                document.getElementById("cabecera-" + i).innerText = nombresDias[i] + " " + formatearFechaCorta(fechaDia);
+            }
+
+            let totalBloquesSemana = 7 * bloquesHorarios.length;
+            let bloquesOcupados = 0;
+
+            bloquesHorarios.forEach(bloque => {
+                let htmlFila = `<div class='fila-horario'>`;
+                htmlFila += `<div class='etiqueta-hora'>${bloque}</div>`;
+                
+                diasSemana.forEach(fechaDia => {
+                    let idCupo = fechaDia + "_" + bloque;
+                    let info = datosGuardados[idCupo];
+                    
+                    if (info !== undefined) {
+                        bloquesOcupados++;
+                        htmlFila += `<div class='cubito cubito-ocupado' onclick='abrirModal("${idCupo}", true)'>`;
+                        htmlFila += `<p class='texto-chico fw-bold'>Ocupado</p>`;
+                        htmlFila += `<p class='texto-chico'>Dpto: ${info.depto}</p>`;
+                        htmlFila += `</div>`;
+                    } else {
+                        htmlFila += `<div class='cubito' onclick='abrirModal("${idCupo}", false)'>`;
+                        htmlFila += `<p class='texto-chico text-muted'>Disponible</p>`;
+                        htmlFila += `</div>`;
+                    }
+                });
+                
+                htmlFila += `</div>`;
+                contenedorCalendario.innerHTML += htmlFila;
+            });
+
+            // si la semana esta llena, esto bloquea y alerta que esta lleno
+            let alerta = document.getElementById("alertaLleno");
+            if(bloquesOcupados === totalBloquesSemana) {
+                alerta.style.display = "block";
+            } else {
+                alerta.style.display = "none";
+            }
+        }
+
+        // gestiona las reservas cuando el conserje inicia sesion
+        function abrirModal(idCupo, estaOcupado) {
+            if (!esConserje) {
+                alert("Solo conserjería puede modificar las reservas.");
+                return;
+            }
+            
+            cupoSeleccionado = idCupo;
+            let partes = idCupo.split("_"); // [fecha, bloque]
+            document.getElementById("infoCupoSeleccionado").innerText = "Fecha: " + partes[0] + " | Horario: " + partes[1];
+            
+            let btnLiberar = document.getElementById("btnLiberar");
+            let inputDepto = document.getElementById("inputDepto");
+            let inputObs = document.getElementById("inputObs");
+            let header = document.getElementById("headerModalReserva");
+
+            if (estaOcupado) {
+                let info = datosGuardados[idCupo];
+                inputDepto.value = info.depto;
+                inputObs.value = info.obs;
+                btnLiberar.classList.remove("d-none");
+                header.classList.replace("bg-primary", "bg-warning");
+                header.classList.replace("text-white", "text-dark");
+                document.getElementById("tituloModal").innerText = "Editar/Liberar Cupo";
+            } else {
+                inputDepto.value = "";
+                inputObs.value = "";
+                btnLiberar.classList.add("d-none");
+                header.classList.replace("bg-warning", "bg-primary");
+                header.classList.replace("text-dark", "text-white");
+                document.getElementById("tituloModal").innerText = "Asignar Cupo";
+            }
+            
+            modalBootstrap.show();
+        }
+
+        document.getElementById("btnGuardar").onclick = function() {
+            let depto = document.getElementById("inputDepto").value.trim();
+            let obs = document.getElementById("inputObs").value.trim();
+
+            if (depto !== "") {
+                datosGuardados[cupoSeleccionado] = {
+                    depto: depto,
+                    obs: obs
+                };
+                modalBootstrap.hide();
+                dibujarCalendario(); 
+            } else {
+                alert("El departamento es obligatorio para asignar el cupo.");
+            }
+        };
+
+        document.getElementById("btnLiberar").onclick = function() {
+            if(confirm("¿Seguro que desea liberar este cupo?")) {
+                delete datosGuardados[cupoSeleccionado];
+                modalBootstrap.hide();
+                dibujarCalendario();
+            }
+        };
+
+        // inicio
+        window.onload = function() {
+            let hoy = new Date();
+            inputFecha.value = formatearFecha(hoy);
+            dibujarCalendario();
+        };
+    </script>
+</body>
+</html>
